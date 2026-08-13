@@ -29,10 +29,8 @@ function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-navy px-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl px-10 py-12">
 
-        <div className="text-center mb-2">
-          <span className="font-heading text-4xl tracking-widest text-navy uppercase">
-            Stav Jeans
-          </span>
+        <div className="flex justify-center mb-2">
+          <img src="/logo/logo_negro_fondo_blanco.png" alt="Stav Jeans" className="h-14 w-auto" />
         </div>
         <p className="text-center text-sm text-gray-400 font-body mb-10">
           Panel de administración

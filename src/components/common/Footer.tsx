@@ -5,7 +5,7 @@ function Footer() {
     <footer className="bg-navy text-white mt-auto">
       <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-10">
         <div>
-          <h2 className="font-heading text-2xl tracking-wider mb-3">STAV JEANS</h2>
+          <img src="/logo/logo_blanco_sin_fondo.png" alt="Stav Jeans" className="h-10 w-auto mb-3" />
           <p className="text-sm text-white/70 leading-relaxed">
             Moda femenina con identidad propia. Calidad, estilo y comodidad en cada prenda.
           </p>

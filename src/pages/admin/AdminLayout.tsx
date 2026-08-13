@@ -30,8 +30,8 @@ function AdminLayout() {
     <div className="flex min-h-screen">
       <aside className="fixed left-0 top-0 h-screen w-65 bg-navy flex flex-col shrink-0 z-50">
         <div className="px-6 py-6">
-          <p className="font-heading text-white text-xl tracking-widest uppercase">STAV JEANS</p>
-          <p className="text-yellow text-xs mt-0.5 tracking-wider uppercase font-body">Admin</p>
+          <img src="/logo/logo_blanco_sin_fondo.png" alt="Stav Jeans" className="h-8 w-auto" />
+          <p className="text-yellow text-xs mt-1.5 tracking-wider uppercase font-body">Admin</p>
         </div>
 
         <hr className="border-white/10" />
