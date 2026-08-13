@@ -93,6 +93,31 @@ export async function initDB(): Promise<void> {
         updated_at TIMESTAMP DEFAULT NOW()
       );
     `)
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS instagram_config (
+        id INT PRIMARY KEY,
+        ig_user_id TEXT NOT NULL DEFAULT '',
+        access_token TEXT NOT NULL DEFAULT '',
+        token_expires_at TIMESTAMP,
+        media JSONB NOT NULL DEFAULT '[]',
+        media_synced_at TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `)
+
+    if (process.env.INSTAGRAM_ACCESS_TOKEN) {
+      await pool.query(
+        `INSERT INTO instagram_config (id, ig_user_id, access_token, token_expires_at)
+         VALUES (1, $1, $2, $3)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          process.env.INSTAGRAM_USER_ID ?? '',
+          process.env.INSTAGRAM_ACCESS_TOKEN,
+          process.env.INSTAGRAM_TOKEN_EXPIRES_AT ?? null,
+        ]
+      )
+    }
   } catch (err) {
     console.error('DB init error:', err)
   }

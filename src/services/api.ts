@@ -281,6 +281,22 @@ export function validatePromoCode(code: string) {
   return request(`/promotions/validate/?code=${code}`);
 }
 
+// ── Instagram ──────────────────────────────────────────────────────────────
+
+export interface InstagramMediaItem {
+  id: string;
+  caption?: string;
+  media_type: 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM';
+  media_url: string;
+  thumbnail_url?: string;
+  permalink: string;
+  timestamp: string;
+}
+
+export function getInstagramFeed(): Promise<InstagramMediaItem[]> {
+  return request<InstagramMediaItem[]>('/instagram/');
+}
+
 // ── Hero ───────────────────────────────────────────────────────────────────
 
 export interface HeroConfig {

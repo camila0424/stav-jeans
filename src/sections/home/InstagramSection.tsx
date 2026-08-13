@@ -1,4 +1,7 @@
-const images = [
+import { useEffect, useState } from 'react';
+import { getInstagramFeed, type InstagramMediaItem } from '../../services/api';
+
+const FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1520006403909-838d6b92c22e?w=400&q=80',
   'https://images.unsplash.com/photo-1611312449408-fcece27cdbb7?w=400&q=80',
   'https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?w=400&q=80',
@@ -10,6 +13,22 @@ const images = [
 const INSTAGRAM_URL = 'https://www.instagram.com/stavjeans';
 
 function InstagramSection() {
+  const [media, setMedia] = useState<InstagramMediaItem[]>([]);
+
+  useEffect(() => {
+    getInstagramFeed()
+      .then((items) => setMedia(items.slice(0, 6)))
+      .catch(() => setMedia([]));
+  }, []);
+
+  const thumbnails =
+    media.length > 0
+      ? media.map((item) => ({
+          src: item.media_type === 'VIDEO' ? item.thumbnail_url ?? item.media_url : item.media_url,
+          href: item.permalink,
+        }))
+      : FALLBACK_IMAGES.map((src) => ({ src, href: INSTAGRAM_URL }));
+
   return (
     <section className="py-16 px-4 max-w-7xl mx-auto">
       <h2 className="font-heading text-4xl text-center text-navy mb-2">
@@ -17,16 +36,16 @@ function InstagramSection() {
       </h2>
       <p className="text-center text-gray-400 mb-8">@stavjeans</p>
       <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
-        {images.map((src, i) => (
+        {thumbnails.map((item, i) => (
           <a
             key={i}
-            href={INSTAGRAM_URL}
+            href={item.href}
             target="_blank"
             rel="noopener noreferrer"
             className="relative aspect-square overflow-hidden group"
           >
             <img
-              src={src}
+              src={item.src}
               alt={`stavjeans instagram ${i + 1}`}
               className="w-full h-full object-cover"
             />
