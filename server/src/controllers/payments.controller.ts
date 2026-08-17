@@ -6,6 +6,11 @@ import pool from '../db/connection'
 export async function initiatePayment(req: Request, res: Response) {
   try {
     const { total } = req.body
+
+    if (typeof total !== 'number' || !Number.isFinite(total) || total <= 0) {
+      return res.status(400).json({ error: 'Monto inválido' })
+    }
+
     const paymentIntent = await createPaymentIntent(total)
     res.json({ clientSecret: paymentIntent.client_secret })
   } catch (error) {

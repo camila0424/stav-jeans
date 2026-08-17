@@ -211,7 +211,16 @@ export interface CheckoutFormData {
   notes?: string;
 }
 
-export function createOrder(formData: CheckoutFormData, items: CartItem[]): Promise<Order> {
+export interface OrderPaymentInfo {
+  method: string;
+  paymentIntentId?: string;
+}
+
+export function createOrder(
+  formData: CheckoutFormData,
+  items: CartItem[],
+  payment: OrderPaymentInfo
+): Promise<Order> {
   const orderItems = items.map(item => {
     const variants = item.product.variants;
     if (!variants || variants.length === 0) {
@@ -248,13 +257,23 @@ export function createOrder(formData: CheckoutFormData, items: CartItem[]): Prom
       postal_code: formData.postal_code,
     },
     items: orderItems,
-    payment_method: 'bizum_transferencia',
+    payment_method: payment.method,
+    payment_intent_id: payment.paymentIntentId,
     notes: formData.notes ?? '',
   };
 
   return request<Order>('/orders/', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+// ── Pagos (Stripe) ────────────────────────────────────────────────────────
+
+export function createPaymentIntent(total: number): Promise<{ clientSecret: string }> {
+  return request<{ clientSecret: string }>('/payments/create-intent', {
+    method: 'POST',
+    body: JSON.stringify({ total }),
   });
 }
 

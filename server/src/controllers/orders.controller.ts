@@ -132,7 +132,7 @@ export async function createOrder(req: Request, res: Response) {
   try {
     await client.query('BEGIN')
 
-    const { customer, items, payment_method, notes } = req.body
+    const { customer, items, payment_method, payment_intent_id, notes } = req.body
 
     let customerResult = await client.query(
       'SELECT id FROM customers WHERE email = $1', [customer.email]
@@ -152,9 +152,9 @@ export async function createOrder(req: Request, res: Response) {
     const total = subtotal + shipping
 
     const orderResult = await client.query(`
-      INSERT INTO orders (customer_id, payment_method, subtotal, shipping, total, notes)
-      VALUES ($1, $2, $3, $4, $5, $6) RETURNING *
-    `, [customerId, payment_method, subtotal, shipping, total, notes])
+      INSERT INTO orders (customer_id, payment_method, stripe_payment_id, subtotal, shipping, total, notes)
+      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *
+    `, [customerId, payment_method, payment_intent_id ?? null, subtotal, shipping, total, notes])
 
     const orderId = orderResult.rows[0].id
 

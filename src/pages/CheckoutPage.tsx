@@ -1,9 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import useCart from '../hooks/useCart';
 import Button from '../components/common/Button';
-import { createOrder } from '../services/api';
-import type { CheckoutFormData } from '../services/api';
+import { createOrder, createPaymentIntent } from '../services/api';
+import type { CheckoutFormData, OrderPaymentInfo } from '../services/api';
+import type { CartItem, Order } from '../types';
+
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+
+const CHECKOUT_FORM_STORAGE_KEY = 'stav_checkout_form';
 
 function formatPrice(n: number) {
   return n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
@@ -14,17 +21,59 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const orderCompleted = useRef(false);
 
-  const [form, setForm] = useState<CheckoutFormData>({
-    name: '',
-    email: '',
-    phone: '',
-    address: '',
-    city: '',
-    postal_code: '',
-    notes: '',
+  const [form, setForm] = useState<CheckoutFormData>(() => {
+    const saved = sessionStorage.getItem(CHECKOUT_FORM_STORAGE_KEY);
+    if (saved) {
+      try {
+        return JSON.parse(saved) as CheckoutFormData;
+      } catch {
+        // ignore malformed storage
+      }
+    }
+    return { name: '', email: '', phone: '', address: '', city: '', postal_code: '', notes: '' };
   });
+
+  // Tras una redirección de pago (p. ej. Bizum), Stripe vuelve aquí con el
+  // resultado en la query string en lugar de invocar directamente onSuccess.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const redirectSecret = params.get('payment_intent_client_secret');
+    const savedFormRaw = sessionStorage.getItem(CHECKOUT_FORM_STORAGE_KEY);
+    if (!redirectSecret || !savedFormRaw) return;
+
+    (async () => {
+      const stripe = await stripePromise;
+      if (!stripe) return;
+
+      setLoading(true);
+      const { paymentIntent } = await stripe.retrievePaymentIntent(redirectSecret);
+
+      if (paymentIntent?.status === 'succeeded') {
+        try {
+          const savedForm = JSON.parse(savedFormRaw) as CheckoutFormData;
+          const order = await createOrder(savedForm, items, {
+            method: 'stripe',
+            paymentIntentId: paymentIntent.id,
+          });
+          orderCompleted.current = true;
+          sessionStorage.removeItem(CHECKOUT_FORM_STORAGE_KEY);
+          clearCart();
+          navigate('/pedido-confirmado', { state: { orderId: order.id }, replace: true });
+          return;
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Error al procesar el pedido tras el pago.');
+        }
+      } else {
+        setError('El pago no se completó. Inténtalo de nuevo.');
+      }
+      window.history.replaceState({}, '', '/checkout');
+      setLoading(false);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (items.length === 0 && !orderCompleted.current) {
@@ -39,31 +88,56 @@ function CheckoutPage() {
     setForm(prev => ({ ...prev, [name]: value }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleContinueToPayment(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      const order = await createOrder(form, items);
-      orderCompleted.current = true;
-      clearCart();
-      navigate('/pedido-confirmado', { state: { orderId: order.id } });
+      sessionStorage.setItem(CHECKOUT_FORM_STORAGE_KEY, JSON.stringify(form));
+      const { clientSecret: secret } = await createPaymentIntent(total);
+      setClientSecret(secret);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Error al procesar el pedido. Por favor, inténtalo de nuevo.'
+          : 'Error al iniciar el pago. Por favor, inténtalo de nuevo.'
       );
     } finally {
       setLoading(false);
     }
   }
 
+  function handleOrderSuccess(order: Order) {
+    orderCompleted.current = true;
+    sessionStorage.removeItem(CHECKOUT_FORM_STORAGE_KEY);
+    clearCart();
+    navigate('/pedido-confirmado', { state: { orderId: order.id } });
+  }
+
+  if (clientSecret) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        <h1 className="font-heading text-4xl text-navy mb-8">Finalizar compra</h1>
+        <Elements stripe={stripePromise} options={{ clientSecret, locale: 'es' }}>
+          <StripePaymentStep
+            formData={form}
+            items={items}
+            total={total}
+            error={error}
+            onError={setError}
+            onBack={() => setClientSecret(null)}
+            onSuccess={handleOrderSuccess}
+          />
+        </Elements>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
       <h1 className="font-heading text-4xl text-navy mb-8">Finalizar compra</h1>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleContinueToPayment} className="flex flex-col gap-4">
         <div>
           <label className="block text-sm font-medium mb-1">Nombre completo</label>
           <input
@@ -158,11 +232,99 @@ function CheckoutPage() {
             Total: {formatPrice(total)}
           </span>
           <Button type="submit" loading={loading} size="lg">
-            Confirmar pedido
+            Continuar al pago
           </Button>
         </div>
       </form>
     </div>
+  );
+}
+
+interface StripePaymentStepProps {
+  formData: CheckoutFormData;
+  items: CartItem[];
+  total: number;
+  error: string | null;
+  onError: (message: string | null) => void;
+  onBack: () => void;
+  onSuccess: (order: Order) => void;
+}
+
+function StripePaymentStep({
+  formData,
+  items,
+  total,
+  error,
+  onError,
+  onBack,
+  onSuccess,
+}: StripePaymentStepProps) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [loading, setLoading] = useState(false);
+
+  async function handlePay(e: React.FormEvent) {
+    e.preventDefault();
+    if (!stripe || !elements) return;
+
+    setLoading(true);
+    onError(null);
+
+    const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      confirmParams: {
+        return_url: `${window.location.origin}/checkout`,
+      },
+      redirect: 'if_required',
+    });
+
+    if (confirmError) {
+      onError(confirmError.message ?? 'Error al procesar el pago.');
+      setLoading(false);
+      return;
+    }
+
+    if (paymentIntent?.status === 'succeeded') {
+      const payment: OrderPaymentInfo = { method: 'stripe', paymentIntentId: paymentIntent.id };
+      try {
+        const order = await createOrder(formData, items, payment);
+        onSuccess(order);
+        return;
+      } catch (err) {
+        onError(err instanceof Error ? err.message : 'Error al crear el pedido.');
+      }
+    }
+
+    setLoading(false);
+  }
+
+  return (
+    <form onSubmit={handlePay} className="flex flex-col gap-4">
+      <PaymentElement />
+
+      {error && (
+        <p className="text-sm text-red-600 bg-red-50 border border-red-200 px-4 py-3">
+          {error}
+        </p>
+      )}
+
+      <div className="border-t pt-4 flex justify-between items-center gap-4">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={loading}
+          className="text-sm text-navy underline disabled:opacity-50 cursor-pointer"
+        >
+          Volver
+        </button>
+        <span className="font-semibold text-lg text-navy">
+          Total: {formatPrice(total)}
+        </span>
+        <Button type="submit" loading={loading} disabled={!stripe || !elements} size="lg">
+          Pagar
+        </Button>
+      </div>
+    </form>
   );
 }
 
