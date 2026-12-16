@@ -14,6 +14,10 @@ export async function createPaymentIntent(amount: number, currency: string = 'eu
   return paymentIntent
 }
 
+export async function refundPayment(paymentIntentId: string) {
+  return stripe.refunds.create({ payment_intent: paymentIntentId })
+}
+
 export async function confirmPayment(paymentIntentId: string) {
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
   return paymentIntent

@@ -109,3 +109,12 @@ CREATE TABLE IF NOT EXISTS email_subscribers (
   subscribed_at TIMESTAMP DEFAULT NOW(),
   is_active BOOLEAN DEFAULT true
 );
+
+-- Datos del checkout guardados al iniciar el pago (el webhook de Stripe los usa si el cliente cierra la pestaña)
+CREATE TABLE IF NOT EXISTS pending_checkouts (
+  payment_intent_id VARCHAR(255) PRIMARY KEY,
+  customer JSONB NOT NULL,
+  items JSONB NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);

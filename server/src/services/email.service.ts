@@ -1,5 +1,10 @@
 import { Resend } from 'resend'
 
+// CLIENT_URL puede traer varios dominios separados por coma: para enlaces se usa el primero
+function siteUrl() {
+  return (process.env.CLIENT_URL ?? '').split(',')[0].trim().replace(/\/$/, '')
+}
+
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
 }
@@ -63,7 +68,7 @@ export async function sendNewOrderNotification(
           <p style="color: #0D1F3C;">${item.product_name} x${item.quantity} · €${(item.unit_price * item.quantity).toFixed(2)}</p>
         `).join('')}
         <p style="font-size: 20px; font-weight: bold; color: #0D1F3C;">Total: €${total.toFixed(2)}</p>
-        <a href="${process.env.CLIENT_URL}/admin/orders/${orderId}"
+        <a href="${siteUrl()}/admin/pedidos"
            style="background: #F5C518; color: #0D1F3C; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: bold;">
           Ver pedido
         </a>
@@ -88,14 +93,14 @@ export async function sendPromotion(
         ${imageUrl ? `<img src="${imageUrl}" style="width: 100%; border-radius: 8px;" />` : ''}
         <h1 style="color: #0D1F3C; margin-top: 24px;">${promotionTitle}</h1>
         <p style="color: #3D5A7A;">${promotionDescription}</p>
-        <a href="${process.env.CLIENT_URL}"
+        <a href="${siteUrl()}"
            style="display: inline-block; background: #F5C518; color: #0D1F3C; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: bold; margin-top: 16px;">
           Ver colección
         </a>
         <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #E8EEF4;">
           <p style="color: #9AAAB8; font-size: 12px;">
             Stav Jeans · Vitoria-Gasteiz ·
-            <a href="${process.env.CLIENT_URL}/unsubscribe?email=${subscriberEmail}" style="color: #9AAAB8;">Cancelar suscripción</a>
+            <a href="${siteUrl()}/unsubscribe?email=${subscriberEmail}" style="color: #9AAAB8;">Cancelar suscripción</a>
           </p>
         </div>
       </div>

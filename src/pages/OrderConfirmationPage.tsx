@@ -31,16 +31,12 @@ function OrderConfirmationPage() {
       )}
 
       <p className="text-gray-600 leading-relaxed mb-8">
-        Gracias por tu compra. En breve nos pondremos en contacto contigo para
-        coordinar el pago y confirmar el envío.
+        Gracias por tu compra. Hemos recibido tu pago y te hemos enviado un email con el
+        resumen de tu pedido. Te avisaremos cuando salga el envío.
       </p>
 
       <div className="bg-gray-50 border border-gray-200 px-6 py-5 text-left mb-8">
-        <h2 className="font-semibold text-navy mb-3">Instrucciones de pago</h2>
-        <p className="text-sm text-gray-600 leading-relaxed mb-4">
-          El pago se realiza por <strong>Bizum o transferencia bancaria</strong>.
-          Contáctanos para recibir los datos de pago:
-        </p>
+        <h2 className="font-semibold text-navy mb-3">¿Necesitas ayuda con tu pedido?</h2>
         <ul className="space-y-2 text-sm">
           <li>
             <a

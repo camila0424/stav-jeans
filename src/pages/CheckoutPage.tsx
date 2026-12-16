@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import useCart from '../hooks/useCart';
 import Button from '../components/common/Button';
 import { createOrder, createPaymentIntent } from '../services/api';
+import { getStripe, isStripeConfigured } from '../lib/stripe';
+import { getShipping } from '../config/shipping';
 import type { CheckoutFormData, OrderPaymentInfo } from '../services/api';
 import type { CartItem, Order } from '../types';
-
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 const CHECKOUT_FORM_STORAGE_KEY = 'stav_checkout_form';
 
@@ -22,6 +21,9 @@ function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  // Importes confirmados por el servidor al iniciar el pago
+  const [amounts, setAmounts] = useState<{ subtotal: number; shipping: number; total: number } | null>(null);
+  const stripeReady = isStripeConfigured();
   const orderCompleted = useRef(false);
 
   const [form, setForm] = useState<CheckoutFormData>(() => {
@@ -45,7 +47,7 @@ function CheckoutPage() {
     if (!redirectSecret || !savedFormRaw) return;
 
     (async () => {
-      const stripe = await stripePromise;
+      const stripe = await getStripe();
       if (!stripe) return;
 
       setLoading(true);
@@ -94,8 +96,9 @@ function CheckoutPage() {
     setError(null);
     try {
       sessionStorage.setItem(CHECKOUT_FORM_STORAGE_KEY, JSON.stringify(form));
-      const { clientSecret: secret } = await createPaymentIntent(total);
-      setClientSecret(secret);
+      const result = await createPaymentIntent(form, items);
+      setAmounts({ subtotal: result.subtotal, shipping: result.shipping, total: result.total });
+      setClientSecret(result.clientSecret);
     } catch (err) {
       setError(
         err instanceof Error
@@ -118,11 +121,11 @@ function CheckoutPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10">
         <h1 className="font-heading text-4xl text-navy mb-8">Finalizar compra</h1>
-        <Elements stripe={stripePromise} options={{ clientSecret, locale: 'es' }}>
+        <Elements stripe={getStripe()} options={{ clientSecret, locale: 'es' }}>
           <StripePaymentStep
             formData={form}
             items={items}
-            total={total}
+            total={amounts?.total ?? total + getShipping(total)}
             error={error}
             onError={setError}
             onBack={() => setClientSecret(null)}
@@ -227,13 +230,31 @@ function CheckoutPage() {
           </p>
         )}
 
-        <div className="border-t pt-4 flex justify-between items-center">
-          <span className="font-semibold text-lg text-navy">
-            Total: {formatPrice(total)}
-          </span>
-          <Button type="submit" loading={loading} size="lg">
-            Continuar al pago
-          </Button>
+        {!stripeReady && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 px-4 py-3">
+            El pago online no está disponible en este momento. Inténtalo más tarde o escríbenos por WhatsApp.
+          </p>
+        )}
+
+        <div className="border-t pt-4 flex flex-col gap-3">
+          <dl className="text-sm text-gray-600 flex flex-col gap-1">
+            <div className="flex justify-between">
+              <dt>Subtotal</dt>
+              <dd>{formatPrice(total)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Envío</dt>
+              <dd>{getShipping(total) === 0 ? 'Gratis' : formatPrice(getShipping(total))}</dd>
+            </div>
+          </dl>
+          <div className="flex justify-between items-center">
+            <span className="font-semibold text-lg text-navy">
+              Total: {formatPrice(total + getShipping(total))}
+            </span>
+            <Button type="submit" loading={loading} disabled={!stripeReady} size="lg">
+              Continuar al pago
+            </Button>
+          </div>
         </div>
       </form>
     </div>

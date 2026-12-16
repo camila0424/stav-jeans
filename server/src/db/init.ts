@@ -106,6 +106,17 @@ export async function initDB(): Promise<void> {
       );
     `)
 
+    // Datos del checkout guardados al iniciar el pago (para que el webhook pueda crear el pedido)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS pending_checkouts (
+        payment_intent_id VARCHAR(255) PRIMARY KEY,
+        customer JSONB NOT NULL,
+        items JSONB NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `)
+
     if (process.env.INSTAGRAM_ACCESS_TOKEN) {
       await pool.query(
         `INSERT INTO instagram_config (id, ig_user_id, access_token, token_expires_at)

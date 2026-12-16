@@ -129,15 +129,56 @@ export function adminUploadImage(
   });
 }
 
-export async function uploadImageToCloudinary(file: File): Promise<string> {
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET)
+const CLOUDINARY_CLOUD_NAME: string = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME ?? 'dh5xe3fva';
+const CLOUDINARY_UPLOAD_PRESET: string | undefined = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/dh5xe3fva/image/upload`, {
+// Las fotos de móvil pesan varios MB: se reducen antes de subirlas (más rápido y sin fallos por tamaño)
+async function shrinkImage(file: File, maxSide = 2000, quality = 0.85): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    // Formato que el navegador no puede decodificar: se sube el original
+    return file;
+  }
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function uploadImageToCloudinary(file: File): Promise<string> {
+  const image = await shrinkImage(file);
+
+  // Sin upload preset configurado se sube a través del backend (que tiene las claves de Cloudinary)
+  if (!CLOUDINARY_UPLOAD_PRESET) {
+    const { url } = await adminUploadImage(await blobToDataUrl(image));
+    return url;
+  }
+
+  const formData = new FormData();
+  formData.append('file', image, file.name);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
     method: 'POST',
     body: formData,
-  })
+  });
 
   if (!res.ok) {
     let detail = '';
@@ -145,11 +186,11 @@ export async function uploadImageToCloudinary(file: File): Promise<string> {
       const body = await res.json();
       detail = body?.error?.message ?? '';
     } catch { /* ignore */ }
-    throw new Error(`Error subiendo imagen a Cloudinary${detail ? `: ${detail}` : ` (HTTP ${res.status})`}`)
+    throw new Error(`Error subiendo imagen a Cloudinary${detail ? `: ${detail}` : ` (HTTP ${res.status})`}`);
   }
-  const data = await res.json()
-  if (!data.secure_url) throw new Error('Cloudinary no devolvió URL de imagen. Verifica el upload preset.')
-  return data.secure_url
+  const data = await res.json();
+  if (!data.secure_url) throw new Error('Cloudinary no devolvió URL de imagen. Verifica el upload preset.');
+  return data.secure_url;
 }
 
 // ── Auth ───────────────────────────────────────────────────────────────────
@@ -216,12 +257,9 @@ export interface OrderPaymentInfo {
   paymentIntentId?: string;
 }
 
-export function createOrder(
-  formData: CheckoutFormData,
-  items: CartItem[],
-  payment: OrderPaymentInfo
-): Promise<Order> {
-  const orderItems = items.map(item => {
+// Convierte el carrito en {variante, cantidad}; el precio nunca viaja desde el navegador
+function toOrderItems(items: CartItem[]): { variant_id: string; quantity: number }[] {
+  return items.map(item => {
     const variants = item.product.variants;
     if (!variants || variants.length === 0) {
       throw new Error(
@@ -239,13 +277,17 @@ export function createOrder(
         `La variante de "${item.product.name}" no tiene un ID válido. Recarga la página e inténtalo de nuevo.`
       );
     }
-    return {
-      product_id: item.product.id,
-      variant_id: variant.id,
-      quantity: item.quantity,
-      unit_price: item.product.salePrice ?? item.product.price,
-    };
+    // Solo se envía variante y cantidad: el precio lo calcula el servidor
+    return { variant_id: String(variant.id), quantity: item.quantity };
   });
+}
+
+export function createOrder(
+  formData: CheckoutFormData,
+  items: CartItem[],
+  payment: OrderPaymentInfo
+): Promise<Order> {
+  const orderItems = toOrderItems(items);
 
   const payload = {
     customer: {
@@ -270,10 +312,31 @@ export function createOrder(
 
 // ── Pagos (Stripe) ────────────────────────────────────────────────────────
 
-export function createPaymentIntent(total: number): Promise<{ clientSecret: string }> {
-  return request<{ clientSecret: string }>('/payments/create-intent', {
+export interface PaymentIntentResult {
+  clientSecret: string;
+  subtotal: number;
+  shipping: number;
+  total: number;
+}
+
+export function createPaymentIntent(
+  formData: CheckoutFormData,
+  items: CartItem[]
+): Promise<PaymentIntentResult> {
+  return request<PaymentIntentResult>('/payments/create-intent', {
     method: 'POST',
-    body: JSON.stringify({ total }),
+    body: JSON.stringify({
+      items: toOrderItems(items),
+      customer: {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address,
+        city: formData.city,
+        postal_code: formData.postal_code,
+      },
+      notes: formData.notes ?? '',
+    }),
   });
 }
 

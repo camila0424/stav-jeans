@@ -1,5 +1,7 @@
 import { Request, Response } from 'express'
 import pool from '../db/connection'
+import { CartError } from '../services/pricing.service'
+import { createPaidOrder, isValidCustomer } from '../services/order.service'
 
 export async function trackOrder(req: Request, res: Response) {
   try {
@@ -128,54 +130,30 @@ export async function getOrderById(req: Request, res: Response) {
 }
 
 export async function createOrder(req: Request, res: Response) {
-  const client = await pool.connect()
+  const { customer, items, payment_method, payment_intent_id, notes } = req.body ?? {}
+
+  if (!isValidCustomer(customer)) {
+    return res.status(400).json({ error: 'Faltan datos del cliente' })
+  }
+  if (typeof payment_intent_id !== 'string' || !payment_intent_id) {
+    return res.status(400).json({ error: 'Falta la referencia del pago' })
+  }
+
   try {
-    await client.query('BEGIN')
-
-    const { customer, items, payment_method, payment_intent_id, notes } = req.body
-
-    let customerResult = await client.query(
-      'SELECT id FROM customers WHERE email = $1', [customer.email]
-    )
-
-    if (customerResult.rows.length === 0) {
-      customerResult = await client.query(`
-        INSERT INTO customers (name, email, phone, address, city, postal_code)
-        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
-      `, [customer.name, customer.email, customer.phone, customer.address, customer.city, customer.postal_code])
-    }
-
-    const customerId = customerResult.rows[0].id
-
-    const subtotal = items.reduce((sum: number, item: any) => sum + (item.unit_price * item.quantity), 0)
-    const shipping = subtotal >= 80 ? 0 : 4.99
-    const total = subtotal + shipping
-
-    const orderResult = await client.query(`
-      INSERT INTO orders (customer_id, payment_method, stripe_payment_id, subtotal, shipping, total, notes)
-      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *
-    `, [customerId, payment_method, payment_intent_id ?? null, subtotal, shipping, total, notes])
-
-    const orderId = orderResult.rows[0].id
-
-    for (const item of items) {
-      await client.query(`
-        INSERT INTO order_items (order_id, product_id, variant_id, quantity, unit_price)
-        VALUES ($1, $2, $3, $4, $5)
-      `, [orderId, item.product_id, item.variant_id, item.quantity, item.unit_price])
-
-      await client.query(`
-        UPDATE product_variants SET stock = stock - $1 WHERE id = $2
-      `, [item.quantity, item.variant_id])
-    }
-
-    await client.query('COMMIT')
-    res.status(201).json(orderResult.rows[0])
+    const { order, created } = await createPaidOrder({
+      customer,
+      items,
+      notes,
+      paymentIntentId: payment_intent_id,
+      paymentMethod: payment_method,
+    })
+    res.status(created ? 201 : 200).json(order)
   } catch (error) {
-    await client.query('ROLLBACK')
+    if (error instanceof CartError) {
+      return res.status(error.status).json({ error: error.message })
+    }
+    console.error('Error al crear orden:', error)
     res.status(500).json({ error: 'Error al crear orden' })
-  } finally {
-    client.release()
   }
 }
 

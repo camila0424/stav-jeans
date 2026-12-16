@@ -1,6 +1,6 @@
 # Stav Jeans — Frontend
 
-Tienda online de jeans femeninos. Catálogo con filtros, carrito persistente y checkout por WhatsApp.
+Tienda online de jeans femeninos. Catálogo con filtros, carrito persistente y checkout con Stripe (tarjeta y Bizum).
 
 ---
 
@@ -42,7 +42,8 @@ Copia `.env.example` a `.env` y completa los valores:
 |---|---|
 | `VITE_API_URL` | URL base de la API REST (ej. `http://localhost:3000/api`) |
 | `VITE_CLOUDINARY_CLOUD_NAME` | Cloud name de Cloudinary para imágenes |
-| `VITE_STRIPE_PUBLIC_KEY` | Clave pública de Stripe (pagos online) |
+| `VITE_CLOUDINARY_UPLOAD_PRESET` | (Opcional) preset unsigned de Cloudinary; si falta, las imágenes suben vía backend |
+| `VITE_STRIPE_PUBLIC_KEY` | Clave pública de Stripe (pagos online). Mismo modo (test/live) que `STRIPE_SECRET_KEY` del servidor |
 
 ---
 

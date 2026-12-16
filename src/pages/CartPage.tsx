@@ -2,9 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { CartItem } from '../types';
 import useCart from '../hooks/useCart';
 import Button from '../components/common/Button';
+import { FREE_SHIPPING_FROM as SHIPPING_THRESHOLD, SHIPPING_COST, getShipping } from '../config/shipping';
 
-const SHIPPING_THRESHOLD = 80;
-const SHIPPING_COST = 5.99;
 const WHATSAPP_NUMBER = '34663577485';
 
 function formatEur(amount: number): string {
@@ -78,7 +77,7 @@ function CartPage() {
     return <EmptyCart />;
   }
 
-  const shipping = total > SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+  const shipping = getShipping(total);
   const grandTotal = total + shipping;
 
   function handleWhatsApp() {

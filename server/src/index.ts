@@ -26,10 +26,11 @@ const PORT = process.env.PORT
 
 app.use(cors({
   origin: function(origin, callback) {
+    // CLIENT_URL admite varios dominios separados por coma (stavjeans.com, www, vercel...)
     const allowedOrigins = [
-      process.env.CLIENT_URL,
-      'http://localhost:5173',
-      'http://localhost:4173'
+      ...(process.env.CLIENT_URL ?? '').split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean),
+      "http://localhost:5173",
+      "http://localhost:4173"
     ]
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true)
@@ -39,7 +40,6 @@ app.use(cors({
   },
   credentials: true
 }))
-console.log('CORS origins:', [process.env.CLIENT_URL, 'http://localhost:5173'])
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }))
 app.use(express.json({ limit: '10mb' }))
 
