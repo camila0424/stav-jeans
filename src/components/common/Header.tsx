@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useCartContext } from '../../context/CartContext';
+import useSiteContent from '../../hooks/useSiteContent';
 
 const navLinks = [
   { to: '/', label: 'Inicio', end: true },
@@ -11,6 +12,7 @@ const navLinks = [
 
 function Header() {
   const { itemCount } = useCartContext();
+  const { top_bar: topBar } = useSiteContent('anuncio');
   const [menuOpen, setMenuOpen] = useState(false);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -21,7 +23,7 @@ function Header() {
   return (
     <>
       <div className="fixed top-0 inset-x-0 z-60 h-8 flex items-center justify-center bg-navy text-yellow text-xs font-medium tracking-wide whitespace-nowrap overflow-hidden px-4">
-        🚚 Envíos a toda España · Pedir por WhatsApp · Jeans colombianos premium
+        {topBar}
       </div>
       <header className="sticky top-8 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">

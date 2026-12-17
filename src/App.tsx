@@ -20,6 +20,8 @@ import AdminColeccionPage from './pages/admin/AdminColeccionPage';
 import AdminCatalogoPage from './pages/admin/AdminCatalogoPage';
 import OfertaPage from './pages/OfertaPage';
 import ColeccionPage from './pages/ColeccionPage';
+import NosotrasPage from './pages/NosotrasPage';
+import AdminContenidoPage from './pages/admin/AdminContenidoPage';
 import OrderConfirmationPage from './pages/OrderConfirmationPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 
@@ -46,12 +48,14 @@ function App() {
           <Route path="oferta" element={<AdminOfertaPage />} />
           <Route path="coleccion" element={<AdminColeccionPage />} />
           <Route path="catalogo" element={<AdminCatalogoPage />} />
+          <Route path="contenido" element={<AdminContenidoPage />} />
         </Route>
 
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/oferta" element={<OfertaPage />} />
           <Route path="/coleccion" element={<ColeccionPage />} />
+          <Route path="/nosotras" element={<NosotrasPage />} />
           <Route path="/tienda" element={<ShopPage />} />
           <Route path="/tienda/:slug" element={<ProductPage />} />
           <Route path="/carrito" element={<CartPage />} />

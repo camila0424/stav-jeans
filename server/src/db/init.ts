@@ -106,6 +106,15 @@ export async function initDB(): Promise<void> {
       );
     `)
 
+    // Textos e imágenes editables del sitio (Nosotras, categorías destacadas, barras de texto)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS site_content (
+        key TEXT PRIMARY KEY,
+        data JSONB NOT NULL DEFAULT '{}',
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `)
+
     // Datos del checkout guardados al iniciar el pago (para que el webhook pueda crear el pedido)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS pending_checkouts (

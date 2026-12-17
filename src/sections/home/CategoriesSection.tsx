@@ -1,34 +1,22 @@
 import { Link } from 'react-router-dom';
+import useSiteContent from '../../hooks/useSiteContent';
 
-const CATEGORIES = [
-  {
-    label: 'Oferta del mes',
-    to: '/oferta',
-    image: 'https://images.unsplash.com/photo-1520006403909-838d6b92c22e?w=800&q=80',
-  },
-  {
-    label: 'Colección de temporada',
-    to: '/coleccion',
-    image: 'https://images.unsplash.com/photo-1611312449408-fcece27cdbb7?w=800&q=80',
-  },
-  {
-    label: 'Catálogo',
-    to: '/tienda',
-    image: 'https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?w=800&q=80',
-  },
-] as const;
+// Destinos fijos (el orden coincide con las 3 tarjetas editables en el panel)
+const CATEGORY_LINKS = ['/oferta', '/coleccion', '/tienda'] as const;
 
 function CategoriesSection() {
+  const { items } = useSiteContent('categorias');
+
   return (
     <section className="py-16 px-4 max-w-7xl mx-auto">
       <h2 className="font-heading text-4xl text-center text-navy mb-10">
         Categorías destacadas
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {CATEGORIES.map(({ label, to, image }) => (
+        {items.map(({ label, image_url: image }, i) => (
           <Link
-            key={to}
-            to={to}
+            key={CATEGORY_LINKS[i]}
+            to={CATEGORY_LINKS[i]}
             className="card group relative h-125 overflow-hidden flex items-end"
           >
             <img

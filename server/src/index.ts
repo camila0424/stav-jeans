@@ -15,6 +15,7 @@ import coleccionRoutes from './routes/coleccion.routes'
 import catalogoRoutes from './routes/catalogo.routes'
 import dashboardRoutes from './routes/dashboard.routes'
 import instagramRoutes from './routes/instagram.routes'
+import contentRoutes from './routes/content.routes'
 import { errorHandler } from './middleware/error.middleware'
 import { initDB } from './db/init'
 import { syncInstagramMedia } from './services/instagram.service'
@@ -61,6 +62,7 @@ app.use('/api/coleccion', coleccionRoutes)
 app.use('/api/catalogo', catalogoRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/instagram', instagramRoutes)
+app.use('/api/content', contentRoutes)
 app.use(errorHandler)
 
 const INSTAGRAM_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000 // 6 horas

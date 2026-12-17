@@ -118,3 +118,10 @@ CREATE TABLE IF NOT EXISTS pending_checkouts (
   notes TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+-- Textos e imágenes editables del sitio (Nosotras, categorías destacadas, barras de texto)
+CREATE TABLE IF NOT EXISTS site_content (
+  key TEXT PRIMARY KEY,
+  data JSONB NOT NULL DEFAULT '{}',
+  updated_at TIMESTAMP DEFAULT NOW()
+);

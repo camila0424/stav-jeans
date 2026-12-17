@@ -363,6 +363,20 @@ export function validatePromoCode(code: string) {
   return request(`/promotions/validate/?code=${code}`);
 }
 
+// ── Contenido editable del sitio (textos e imágenes) ───────────────────────
+
+export function getSiteContent(key: string): Promise<unknown> {
+  return request<unknown>(`/content/${key}`);
+}
+
+export function updateSiteContent(key: string, data: unknown): Promise<unknown> {
+  return request<unknown>(`/content/${key}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+    headers: getAdminAuthHeaders(),
+  });
+}
+
 // ── Instagram ──────────────────────────────────────────────────────────────
 
 export interface InstagramMediaItem {
