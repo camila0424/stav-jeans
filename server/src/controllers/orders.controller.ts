@@ -1,7 +1,7 @@
 import { Request, Response } from 'express'
 import pool from '../db/connection'
 import { CartError } from '../services/pricing.service'
-import { createPaidOrder, isValidCustomer } from '../services/order.service'
+import { createPaidOrder } from '../services/order.service'
 
 export async function trackOrder(req: Request, res: Response) {
   try {
@@ -130,20 +130,16 @@ export async function getOrderById(req: Request, res: Response) {
 }
 
 export async function createOrder(req: Request, res: Response) {
-  const { customer, items, payment_method, payment_intent_id, notes } = req.body ?? {}
+  // Solo se usa la referencia del pago: cliente, productos e importes salen de lo que el servidor
+  // guardó al iniciar el pago (create-intent), no de lo que envíe el navegador.
+  const { payment_method, payment_intent_id } = req.body ?? {}
 
-  if (!isValidCustomer(customer)) {
-    return res.status(400).json({ error: 'Faltan datos del cliente' })
-  }
   if (typeof payment_intent_id !== 'string' || !payment_intent_id) {
     return res.status(400).json({ error: 'Falta la referencia del pago' })
   }
 
   try {
     const { order, created } = await createPaidOrder({
-      customer,
-      items,
-      notes,
       paymentIntentId: payment_intent_id,
       paymentMethod: payment_method,
     })

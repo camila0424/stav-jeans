@@ -11,6 +11,7 @@ import type {
   NosotrasContent,
   CategoriasContent,
   AnuncioContent,
+  ContactoContent,
 } from '../../config/siteContent';
 
 const INPUT_CLASS =
@@ -366,11 +367,63 @@ function AnuncioEditor() {
   );
 }
 
+// ── Editor: página de contacto ─────────────────────────────────────────────
+
+function ContactoEditor() {
+  const { data, setData, loading, saving, status, save } = useEditor('contacto');
+
+  if (loading) return <p className="text-gray-400 font-body text-sm">Cargando...</p>;
+
+  function patch(values: Partial<ContactoContent>) {
+    setData(prev => ({ ...prev, ...values }));
+  }
+
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <Card title="Página de contacto">
+        <TextField label="Título" value={data.title} onChange={v => patch({ title: v })} />
+        <TextField label="Texto de introducción" multiline rows={3} value={data.intro} onChange={v => patch({ intro: v })} />
+        <TextField
+          label="WhatsApp"
+          value={data.whatsapp}
+          onChange={v => patch({ whatsapp: v })}
+          hint="Con el prefijo del país, por ejemplo +34 663 577 485. Déjalo vacío para ocultarlo."
+        />
+        <TextField label="Email" value={data.email} onChange={v => patch({ email: v })} hint="Déjalo vacío para ocultarlo." />
+        <TextField
+          label="Dirección de la tienda"
+          multiline
+          rows={2}
+          value={data.address}
+          onChange={v => patch({ address: v })}
+          hint="Se enlaza a Google Maps con el botón Cómo llegar. Déjalo vacío para ocultarlo."
+        />
+        <TextField
+          label="Usuario de Instagram"
+          value={data.instagram}
+          onChange={v => patch({ instagram: v })}
+          hint="Sin el @, por ejemplo stavjeans. Déjalo vacío para ocultarlo."
+        />
+        <TextField
+          label="Horario de la tienda"
+          multiline
+          rows={3}
+          value={data.hours}
+          onChange={v => patch({ hours: v })}
+          hint="Por ejemplo: Lunes a viernes, 10:00 a 20:00. Si lo dejas vacío, no se muestra."
+        />
+      </Card>
+      <SaveBar saving={saving} status={status} onSave={() => save()} />
+    </div>
+  );
+}
+
 // ── Página ──────────────────────────────────────────────────────────────────
 
 const TABS = [
   { id: 'nosotras', label: 'Página Nosotras' },
   { id: 'categorias', label: 'Inicio: tarjetas de categorías' },
+  { id: 'contacto', label: 'Página Contacto' },
   { id: 'anuncio', label: 'Barras de texto' },
 ] as const;
 
@@ -403,6 +456,7 @@ function AdminContenidoPage() {
 
       {tab === 'nosotras' && <NosotrasEditor />}
       {tab === 'categorias' && <CategoriasEditor />}
+      {tab === 'contacto' && <ContactoEditor />}
       {tab === 'anuncio' && <AnuncioEditor />}
     </div>
   );

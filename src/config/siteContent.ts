@@ -20,10 +20,21 @@ export interface AnuncioContent {
   banner: string;
 }
 
+export interface ContactoContent {
+  title: string;
+  intro: string;
+  address: string;
+  whatsapp: string;
+  email: string;
+  instagram: string;
+  hours: string;
+}
+
 export interface SiteContentMap {
   nosotras: NosotrasContent;
   categorias: CategoriasContent;
   anuncio: AnuncioContent;
+  contacto: ContactoContent;
 }
 
 export type SiteContentKey = keyof SiteContentMap;
@@ -99,6 +110,15 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
         image_url: 'https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?w=800&q=80',
       },
     ],
+  },
+  contacto: {
+    title: 'Contacto',
+    intro: '¿Tienes dudas sobre tallas, tu pedido o un producto? Escríbenos o visítanos y te ayudamos.',
+    address: 'Galerías Ítaca, C/ General Álava 7, Vitoria-Gasteiz',
+    whatsapp: '+34 663 577 485',
+    email: 'stavjeans2021@gmail.com',
+    instagram: 'stavjeans',
+    hours: '',
   },
   anuncio: {
     top_bar: '🚚 Envíos a toda España · Pedir por WhatsApp · Jeans colombianos premium',

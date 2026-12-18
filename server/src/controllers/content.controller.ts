@@ -3,7 +3,7 @@ import pool from '../db/connection'
 
 // Bloques de contenido editables desde el panel de administración.
 // Cada bloque guarda un JSON con textos e imágenes (nunca estructura ni código).
-const ALLOWED_KEYS = ['nosotras', 'categorias', 'anuncio'] as const
+const ALLOWED_KEYS = ['nosotras', 'categorias', 'anuncio', 'contacto'] as const
 const MAX_BYTES = 200 * 1024
 
 function isAllowedKey(key: string): boolean {

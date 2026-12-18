@@ -12,10 +12,9 @@ export interface CheckoutCustomer {
   postal_code: string
 }
 
+// Los datos del pedido (cliente, productos, notas) NO vienen de quien llama: se leen de lo que el
+// servidor guardó al iniciar el pago. Así nadie puede cambiar qué se compra después de pagar.
 export interface PaidOrderInput {
-  customer: CheckoutCustomer
-  items: unknown
-  notes?: string
   paymentIntentId: string
   paymentMethod?: string
 }
@@ -53,8 +52,7 @@ export async function savePendingCheckout(
 export async function createPaidOrder(
   input: PaidOrderInput
 ): Promise<{ order: any; created: boolean }> {
-  const { customer, items, paymentIntentId } = input
-  const notes = input.notes ?? ''
+  const { paymentIntentId } = input
 
   const client = await pool.connect()
   let paymentVerified = false
@@ -70,6 +68,18 @@ export async function createPaidOrder(
       await client.query('COMMIT')
       return { order: existing.rows[0], created: false }
     }
+
+    // Datos guardados por el servidor al iniciar este pago. Si no existen, el pago no es de esta tienda
+    // (o ya se reembolsó): no se crea ningún pedido.
+    const pending = await client.query(
+      'SELECT * FROM pending_checkouts WHERE payment_intent_id = $1', [paymentIntentId]
+    )
+    if (pending.rows.length === 0) {
+      throw new CartError('No se reconoce este pago. Si te han cobrado, contacta con nosotros.', 400)
+    }
+    const customer = pending.rows[0].customer as CheckoutCustomer
+    const items = pending.rows[0].items
+    const notes: string = pending.rows[0].notes ?? ''
 
     // Verifica con Stripe que el pago está cobrado. Desde aquí, cualquier fallo implica reembolso.
     const paymentIntent = await confirmPayment(paymentIntentId)
@@ -180,26 +190,13 @@ export async function ensureOrderForPayment(paymentIntentId: string, amountCents
     return
   }
 
-  const pending = await pool.query(
-    'SELECT * FROM pending_checkouts WHERE payment_intent_id = $1', [paymentIntentId]
-  )
-  if (pending.rows.length === 0) {
-    console.error(
-      `PAGO SIN PEDIDO Y SIN DATOS GUARDADOS: ${paymentIntentId} (${(amountCents / 100).toFixed(2)} EUR). Revisar en Stripe.`
-    )
-    return
-  }
-
-  const row = pending.rows[0]
   try {
-    const { created } = await createPaidOrder({
-      customer: row.customer,
-      items: row.items,
-      notes: row.notes,
-      paymentIntentId,
-    })
+    const { created } = await createPaidOrder({ paymentIntentId })
     if (created) console.log(`Pedido recuperado por webhook para el pago ${paymentIntentId}`)
   } catch (error) {
-    console.error(`El webhook no pudo crear el pedido del pago ${paymentIntentId}:`, error)
+    console.error(
+      `El webhook no pudo crear el pedido del pago ${paymentIntentId} (${(amountCents / 100).toFixed(2)} EUR). Revisar en Stripe:`,
+      error
+    )
   }
 }
